@@ -42,7 +42,9 @@ def write_sidecars(gguf, folder):
     reader = GGUFReader(gguf)
     table = next(tensor for tensor in reader.tensors if tensor.name == "token_embd.weight")
     width = int(table.shape[0])
-    sample = dequantize(table.data[:512], table.tensor_type)
+    # Sampled as in calibrate_native.py, so identity is exactly its starting point.
+    indices = np.linspace(0, len(table.data) - 1, min(512, len(table.data)), dtype=np.int64)
+    sample = dequantize(table.data[indices], table.tensor_type)
     scale = float(np.sqrt(np.mean(np.square(sample, dtype=np.float64))))
     # Windows cannot remove or replace the GGUF while it is memory-mapped.
     del reader, table, sample
